@@ -127,7 +127,7 @@ type Decision[T ~string] struct {
 // Margin is the gap between the selected option's probability and the
 // highest probability among the other options. It is 0 when Selected is
 // absent from Probabilities, and equals P(Selected) when it is the only
-// option.
+// option. If any recorded probability is NaN, the margin is NaN.
 func (d Decision[T]) Margin() float64 {
 	selected, ok := d.Probabilities[d.Selected]
 	if !ok {
@@ -135,6 +135,9 @@ func (d Decision[T]) Margin() float64 {
 	}
 	best := 0.0
 	for option, p := range d.Probabilities {
+		if math.IsNaN(p) {
+			return math.NaN()
+		}
 		if option != d.Selected && p > best {
 			best = p
 		}
@@ -144,8 +147,8 @@ func (d Decision[T]) Margin() float64 {
 
 // Above returns the selected option only if its probability is at least
 // threshold and the margin over the runner-up is at least minMargin. A
-// selection with no recorded probability (or a NaN probability) never
-// passes, regardless of thresholds.
+// selection with no recorded probability, or any NaN option probability,
+// never passes, regardless of thresholds.
 func (d Decision[T]) Above(threshold, minMargin float64) (T, bool) {
 	var zero T
 	p, ok := d.Probabilities[d.Selected]

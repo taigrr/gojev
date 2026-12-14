@@ -384,3 +384,19 @@ func TestFromCatwalkCloudflare(t *testing.T) {
 		t.Fatalf("env account model=%v err=%v", fromEnv, err)
 	}
 }
+
+func TestDecisionNaNCompetitor(t *testing.T) {
+	for _, selected := range []float64{0.8, 1} {
+		decision := Decision[verdict]{Selected: allow, Probabilities: map[verdict]float64{
+			allow: selected, ask: math.NaN(), deny: 0,
+		}}
+		if margin := decision.Margin(); !math.IsNaN(margin) {
+			t.Errorf("Margin() = %v, want NaN for unknown runner-up probability", margin)
+		}
+		for _, minMargin := range []float64{0, 0.5, math.Inf(-1)} {
+			if value, ok := decision.Above(0.5, minMargin); ok || value != "" {
+				t.Errorf("Above(0.5, %v) = %q, %v; want rejection", minMargin, value, ok)
+			}
+		}
+	}
+}
