@@ -342,3 +342,15 @@ func TestJSONStateRejectsTrailingData(t *testing.T) {
 		}
 	}
 }
+
+func TestReadInputRejectsDuplicateScoreLevels(t *testing.T) {
+	for _, field := range []string{"levels", "criteria"} {
+		t.Run(field, func(t *testing.T) {
+			input := `{"state":"ticket","questions":{"urgency":{"type":"score","instructions":"How urgent?","` + field + `":["low","high","low"]}}}`
+			_, _, err := readInput(stateStdin, strings.NewReader(input))
+			if err == nil || !strings.Contains(err.Error(), `question "urgency": duplicate score level "low"`) {
+				t.Fatalf("expected attributed duplicate-level error, got %v", err)
+			}
+		})
+	}
+}
