@@ -255,6 +255,13 @@ func decodeInputQuestion(in inputQuestion) (fantasy.EvaluationQuestion, error) {
 		if len(levels) < 2 {
 			return fantasy.EvaluationQuestion{}, errors.New("score needs at least two levels")
 		}
+		seen := make(map[string]struct{}, len(levels))
+		for _, level := range levels {
+			if _, duplicate := seen[level]; duplicate {
+				return fantasy.EvaluationQuestion{}, fmt.Errorf("duplicate score level %q", level)
+			}
+			seen[level] = struct{}{}
+		}
 		return gojev.Score(in.Instructions, levels...), nil
 	default:
 		return fantasy.EvaluationQuestion{}, fmt.Errorf("unknown type %q", in.Type)
